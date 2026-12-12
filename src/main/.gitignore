@@ -1,0 +1,11 @@
+target/
+data/
+.env
+author.local.cmd
+*.log
+*.jar
+*.mv.db
+.vscode/
+.idea/
+__pycache__/
+.github/modernize/
