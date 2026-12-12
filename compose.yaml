@@ -1,0 +1,13 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: spa
+      POSTGRES_USER: spa
+      POSTGRES_PASSWORD: ${SPA_DB_PASSWORD:?Set SPA_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - spa-db:/var/lib/postgresql
+volumes:
+  spa-db:

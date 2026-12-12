@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<body>
+  <header th:fragment="navigation" class="bar">
+    <div class="bar-inner">
+      <a class="brand-link" th:href="@{/}" aria-label="Lumé SPA, главная"><div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand-name">Lumé<span>SPA-САЛОН</span></span></div></a>
+      <nav aria-label="Разделы" th:with="p=${currentPath ?: ''}">
+        <a th:href="@{/}" th:attr="aria-current=${p == '/'} ? 'page' : null">Обзор</a>
+        <a th:href="@{/records/services}" th:attr="aria-current=${p.startsWith('/records/services')} ? 'page' : null">Услуги</a>
+        <a th:href="@{/records/specialists}" th:attr="aria-current=${p.startsWith('/records/specialists')} ? 'page' : null">Специалисты</a>
+        <a th:href="@{/records/clients}" th:attr="aria-current=${p.startsWith('/records/clients')} ? 'page' : null">Клиенты</a>
+        <a th:href="@{/records/bookings}" th:attr="aria-current=${p.startsWith('/records/bookings')} ? 'page' : null">Записи</a>
+        <a th:if="${isAdmin}" th:href="@{/users}" th:attr="aria-current=${p.startsWith('/users')} ? 'page' : null">Пользователи</a>
+        <a th:href="@{/about}" th:attr="aria-current=${p == '/about'} ? 'page' : null">Об авторе</a>
+      </nav>
+      <form method="post" th:action="@{/logout}"><button type="submit" class="quiet">Выйти</button></form>
+    </div>
+  </header>
+
+  <aside th:fragment="welcome" class="gate-brand" aria-label="Lumé SPA-салон">
+    <img th:src="@{/media/spa-ritual.webp}" alt="" width="900" height="1125" fetchpriority="high">
+    <div class="gate-brand-top"><div class="brand brand-light"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="brand-name">Lumé<span>SPA-САЛОН</span></span></div></div>
+    <p class="gate-caption">Время<br> для себя<span>.</span></p>
+  </aside>
+</body>
+</html>

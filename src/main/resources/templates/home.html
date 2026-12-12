@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Обзор салона · Lumé SPA</title>
+  <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+  <div th:replace="~{layout :: navigation}"></div>
+  <main class="workspace workspace-home">
+    <section class="hero" aria-labelledby="salon-title">
+      <div class="hero-copy">
+        <p class="eyebrow">Обзор салона</p>
+        <h1 id="salon-title">SPA-салон <em>Lumé</em></h1>
+        <p class="hero-intro">Услуги, клиенты и записи на процедуры в одном месте.</p>
+        <div class="hero-actions">
+          <a class="button" th:href="@{/records/bookings/edit/0}">Новая запись <span class="arrow" aria-hidden="true">↗</span></a>
+          <a class="text-link" th:href="@{/records/services}">Посмотреть услуги</a>
+        </div>
+      </div>
+      <div class="hero-photo">
+        <img th:src="@{/media/spa-studio.webp}" width="1440" height="960" alt="Светлый кабинет SPA с массажным столом и кремовым текстилем" fetchpriority="high">
+      </div>
+    </section>
+
+    <section class="overview" aria-labelledby="overview-title">
+      <div class="section-top">
+        <h2 id="overview-title">Салон в цифрах</h2>
+        <a class="text-link" th:href="@{/records/bookings}">Открыть журнал <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="metrics" aria-label="Статистика">
+        <article><span>Пользователи системы</span><strong th:text="${stats.users()}"></strong></article>
+        <article><span>Записи в журнале</span><strong th:text="${stats.bookings()}"></strong></article>
+        <article><span>Среднее ожидание</span><strong th:text="${stats.waitingMinutes() == null ? '—' : stats.waitingMinutes() + ' мин'}"></strong></article>
+      </div>
+      <p class="metric-note">Ожидание считается от создания записи до начала процедуры. Отменённые записи и записи, внесённые после начала процедуры, исключаются.</p>
+    </section>
+
+    <section class="quick" aria-label="Справочники">
+      <a th:href="@{/records/services}"><span><strong>Каталог услуг</strong><small>Процедуры, цены и длительность</small></span><span class="quick-arrow" aria-hidden="true">↗</span></a>
+      <a th:href="@{/records/specialists}"><span><strong>Специалисты</strong><small>Сотрудники и специализации</small></span><span class="quick-arrow" aria-hidden="true">↗</span></a>
+      <a th:href="@{/records/clients}"><span><strong>Клиенты</strong><small>Карточки и контакты</small></span><span class="quick-arrow" aria-hidden="true">↗</span></a>
+    </section>
+  </main>
+</body>
+</html>

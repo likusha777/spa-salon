@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Регистрация · Lumé SPA</title>
+  <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body class="entrance">
+  <main class="gate">
+    <div th:replace="~{layout :: welcome}"></div>
+    <section class="gate-form" aria-labelledby="gate-title">
+      <div class="gate-form-inner">
+        <p class="eyebrow">Кабинет салона</p>
+        <h1 id="gate-title">Регистрация</h1>
+        <p class="gate-intro">Создайте аккаунт сотрудника. Кабинет откроется после подтверждения администратором.</p>
+        <div th:if="${notice}" class="notice" role="status" th:text="${notice}"></div>
+        <div th:if="${error}" class="notice danger" role="alert" th:text="${error}"></div>
+        <form method="post" th:action="@{/register}" class="stack">
+          <label>Логин<input name="username" maxlength="40" autocomplete="username" th:value="${attemptLogin}" required></label>
+          <label>Пароль от 10 символов<input name="password" type="password" autocomplete="new-password" minlength="10" required></label>
+          <button type="submit">Создать аккаунт <span class="arrow" aria-hidden="true">→</span></button>
+        </form>
+        <p class="gate-switch">Уже есть аккаунт? <a th:href="@{/login}">Вернуться ко входу</a></p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Пользователи · Lumé SPA</title>
+  <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+  <div th:replace="~{layout :: navigation}"></div>
+  <main class="workspace">
+    <div class="heading">
+      <div>
+        <p class="eyebrow">Администрирование</p>
+        <h1>Пользователи</h1>
+        <p class="muted">Заявки сотрудников и доступ к кабинету</p>
+      </div>
+    </div>
+    <div th:if="${notice}" class="notice" role="status" th:text="${notice}"></div>
+    <div th:if="${error}" class="notice danger" role="alert" th:text="${error}"></div>
+    <div class="panel scroll">
+      <table class="accounts-table">
+        <thead>
+          <tr><th>Логин</th><th>Роль</th><th>Статус</th><th>Доступ сотрудника</th><th>Изменение роли</th></tr>
+        </thead>
+        <tbody>
+          <tr th:each="a : ${users}" th:with="status=${a.status().name()}, staff=${a.role().name() == 'STAFF'}">
+            <td th:text="${a.login()}"></td>
+            <td th:text="${staff ? 'Сотрудник' : 'Администратор'}"></td>
+            <td><span class="access-status" th:classappend="${status}" th:text="${a.status().label}"></span></td>
+            <td>
+              <form th:if="${staff}" method="post" th:action="@{/users/{id}/access(id=${a.id()})}" th:switch="${status}">
+                <button th:case="'PENDING'" type="submit" name="action" value="approve">Подтвердить</button>
+                <button th:case="'ACTIVE'" class="secondary" type="submit" name="action" value="block">Закрыть доступ</button>
+                <button th:case="'BLOCKED'" class="secondary" type="submit" name="action" value="restore">Восстановить доступ</button>
+              </form>
+              <span th:unless="${staff}" class="muted">–</span>
+            </td>
+            <td>
+              <form th:if="${status == 'ACTIVE' and a.login() != current}" method="post" th:action="@{/users/{id}/role(id=${a.id()})}" class="actions">
+                <select name="role" aria-label="Роль">
+                  <option value="STAFF" th:selected="${staff}">Сотрудник</option>
+                  <option value="ADMIN" th:selected="${!staff}">Администратор</option>
+                </select>
+                <button class="secondary" type="submit">Сохранить</button>
+              </form>
+              <span th:if="${a.login() == current}" class="muted">Текущий аккаунт</span>
+              <span th:if="${status != 'ACTIVE'}" class="muted">–</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</body>
+</html>

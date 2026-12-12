@@ -1,0 +1,8 @@
+<!doctype html><html lang="ru" xmlns:th="http://www.thymeleaf.org"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Об авторе · Lumé SPA</title><link rel="stylesheet" th:href="@{/style.css}"></head><body><div th:replace="~{layout :: navigation}"></div><main class="workspace"><p class="eyebrow">Курсовой проект</p><h1>Об авторе</h1><dl class="panel edit-form about">
+      <dt>ФИО</dt><dd th:text="${author[0]}"></dd>
+      <dt>Группа и университет</dt><dd th:text="${author[1]}"></dd>
+      <dt>Контакт</dt><dd th:text="${author[2]}"></dd>
+      <dt>Период работы</dt><dd th:text="${author[3]}"></dd>
+      <dt>Опыт работы с технологиями</dt>
+      <dd>В проекте я реализовала проверку времени записи на Java, настроила доступ через Spring Security и работу с PostgreSQL через Spring Data JPA.</dd>
+    </dl></main></body></html>

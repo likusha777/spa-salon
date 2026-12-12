@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход · Lumé SPA</title>
+  <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body class="entrance">
+  <main class="gate">
+    <div th:replace="~{layout :: welcome}"></div>
+    <section class="gate-form" aria-labelledby="gate-title">
+      <div class="gate-form-inner">
+        <p class="eyebrow">Кабинет салона</p>
+        <h1 id="gate-title">Вход в систему</h1>
+        <p class="gate-intro">Войдите, чтобы работать с услугами и записями на процедуры.</p>
+        <div th:if="${param.error}" role="alert" class="notice danger">Вход не выполнен. Проверьте логин и пароль. Доступ к кабинету открывает администратор.</div>
+        <div th:if="${param.registered}" role="status" class="notice">Заявка отправлена. Вы сможете войти, когда администратор подтвердит аккаунт.</div>
+        <div th:if="${param.changed}" role="status" class="notice">Права доступа изменились. Войдите снова.</div>
+        <div th:if="${param.access}" role="alert" class="notice danger">Доступ к кабинету закрыт. Обратитесь к администратору.</div>
+        <div th:if="${param.logout}" role="status" class="notice">Вы вышли из системы.</div>
+        <form method="post" th:action="@{/login}" class="stack">
+          <label>Логин<input name="username" autocomplete="username" placeholder="Ваш логин" required></label>
+          <label>Пароль<input name="password" type="password" autocomplete="current-password" placeholder="Ваш пароль" required></label>
+          <button type="submit">Войти <span class="arrow" aria-hidden="true">→</span></button>
+        </form>
+        <p class="gate-switch">Впервые в кабинете? <a th:href="@{/register}">Создать аккаунт</a></p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
