@@ -14,15 +14,39 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Правила регистрации сотрудников, ведения справочников и оформления визитов. Проверяет данные перед сохранением и рассчитывает статистику.
+ */
 @Service
 class SalonService {
+ /**
+  * Каталог услуг.
+  */
  final ServiceRepository services;
+ /**
+  * Справочник специалистов.
+  */
  final SpecialistRepository specialists;
+ /**
+  * Карточки клиентов.
+  */
  final ClientRepository clients;
+ /**
+  * Журнал визитов.
+  */
  final BookingRepository bookings;
+ /**
+  * Учётные записи.
+  */
  final AccountRepository accounts;
+ /**
+  * Компонент хеширования паролей.
+  */
  private final PasswordEncoder passwords;
 
+ /**
+  * Получает репозитории и обработчик паролей через конструктор.
+  */
  SalonService(ServiceRepository services, SpecialistRepository specialists, ClientRepository clients,
               BookingRepository bookings, AccountRepository accounts, PasswordEncoder passwords) {
   this.services=services;
@@ -33,18 +57,44 @@ class SalonService {
   this.passwords=passwords;
  }
 
+ /**
+  * Возвращает репозиторий каталога услуг.
+  */
  ServiceRepository services() { return services; }
+ /**
+  * Возвращает репозиторий мастеров.
+  */
  SpecialistRepository specialists() { return specialists; }
+ /**
+  * Возвращает репозиторий клиентов.
+  */
  ClientRepository clients() { return clients; }
+ /**
+  * Возвращает репозиторий журнала.
+  */
  BookingRepository bookings() { return bookings; }
+ /**
+  * Возвращает репозиторий учётных записей.
+  */
  AccountRepository accounts() { return accounts; }
 
+ /**
+  * Удаляет пробелы по краям логина и переводит буквы в нижний регистр.
+  */
  static String normalizeLogin(String login) { return login.strip().toLowerCase(Locale.ROOT); }
 
+ /**
+  * Регистрирует заявку с ролью сотрудника и статусом ожидания. Администратор должен подтвердить её до первого входа.
+  * @param input логин из формы
+  * @param password пароль из формы
+  */
  void register(String input, String password) {
   createAccount(input,password,Role.STAFF,AccessStatus.PENDING);
  }
 
+ /**
+  * Проверяет логин и длину пароля, сохраняет хеш пароля. Обрабатывает повторяющиеся логины.
+  */
  private void createAccount(String input, String password, Role role, AccessStatus status) {
   String login = normalizeLogin(input);
   if (!login.matches("[a-z0-9._-]{3,40}")) throw new DomainError("Логин: от 3 до 40 латинских букв, цифр или знаков . _ -");
@@ -60,6 +110,13 @@ class SalonService {
   catch (DataIntegrityViolationException e) { throw new DomainError("Этот логин уже занят."); }
  }
 
+ /**
+  * Меняет роль другой активной учётной записи. При изменении увеличивает версию прав.
+  * @param id номер изменяемой записи
+  * @param role новая роль STAFF или ADMIN
+  * @param currentLogin логин действующего администратора
+  * @throws DomainError если смена роли недопустима
+  */
  @Transactional
  void changeRole(long id, String role, String currentLogin) {
   Account account=accountForAdministration(id,currentLogin);
@@ -78,6 +135,14 @@ class SalonService {
   }
  }
 
+ /**
+  * Подтверждает заявку сотрудника, блокирует его или восстанавливает доступ. Прежняя сессия становится недействительной.
+  * @param id номер учётной записи сотрудника
+  * @param action операция approve, block или restore
+  * @param currentLogin логин администратора
+  * @return сообщение для страницы пользователей
+  * @throws DomainError при недопустимом переходе между статусами
+  */
  @Transactional
  String changeAccess(long id, String action, String currentLogin) {
   Account account=accountForAdministration(id,currentLogin);
@@ -106,6 +171,9 @@ class SalonService {
   return notice;
  }
 
+ /**
+  * Проверяет полномочия инициатора после блокировки строк учётных записей и находит изменяемую запись.
+  */
  private Account accountForAdministration(long id, String currentLogin) {
   List<Account> locked=accounts.lockAllForAccountChange();
   Account actor=locked.stream().filter(a -> a.login.equals(currentLogin)).findFirst().orElseThrow(Missing::new);
@@ -114,17 +182,31 @@ class SalonService {
   return locked.stream().filter(a -> a.id==id).findFirst().orElseThrow(Missing::new);
  }
 
+ /**
+  * Проверяет, что статус не изменился с момента выбора операции.
+  */
  private static void requireStatus(AccessStatus actual, AccessStatus expected) {
   if (actual!=expected)
    throw new DomainError("Состояние доступа уже изменилось. Проверьте текущий статус.");
  }
 
+ /**
+  * Возвращает обязательное поле без пробелов по краям. Отклоняет пустое или слишком длинное значение.
+  */
  static String required(Map<String,String> form, String key, int max, String label) {
   String value=form.getOrDefault(key,"").strip();
   if (value.isEmpty() || value.length()>max) throw new DomainError(label + ": заполните поле, до " + max + " символов.");
   return value;
  }
 
+ /**
+  * Проверяет данные формы и сохраняет карточку либо визит в одной транзакции. Для журнала вызывает {@link #saveBooking}.
+  * @param section раздел services, specialists, clients или bookings
+  * @param id идентификатор объекта, ноль для создания
+  * @param form значения полей формы
+  * @throws DomainError если значения не соответствуют правилам салона
+  * @throws Missing для неизвестного раздела или отсутствующей записи
+  */
  @Transactional
  void save(String section, long id, Map<String,String> form) {
   switch (section) {
@@ -160,6 +242,14 @@ class SalonService {
   }
  }
 
+ /**
+  * Оформляет или изменяет визит. Проверяет дату и статус, блокирует строку мастера, рассчитывает окончание и ищет пересечения. При переносе с той же услугой сохраняет прежнюю длительность. Отменённая запись не занимает время.
+  * @param id номер визита или ноль при добавлении
+  * @param form данные клиента, мастера, услуги, времени начала и статуса
+  * @throws DomainError если время занято либо данные ошибочны
+  * @see BookingRepository#conflicts
+  * @see SpecialistRepository#lockForBooking
+  */
  private void saveBooking(long id, Map<String,String> form) {
   long clientId, specialistId, serviceId;
   LocalDateTime start;
@@ -203,6 +293,9 @@ class SalonService {
   bookings.save(booking);
  }
 
+ /**
+  * Удаляет выбранный объект. Связи в базе препятствуют удалению карточек, на которые ещё ссылаются визиты.
+  */
  @Transactional
  void delete(String section,long id) {
   switch (section) {
@@ -214,6 +307,10 @@ class SalonService {
   }
  }
 
+ /**
+  * Считает все учётные записи и все визиты. Для среднего ожидания исключает отменённые визиты и записи, внесённые после начала приёма.
+  * @return статистика с округлённым средним в минутах или с пустым значением среднего при отсутствии подходящих визитов
+  */
  @Transactional(readOnly=true)
  Statistics statistics() {
   var rows=bookings.findAll();
@@ -222,8 +319,14 @@ class SalonService {
   return new Statistics(accounts.count(),rows.size(),eligible.isPresent() ? Math.round(eligible.getAsDouble()) : null);
  }
 
+ /**
+  * Ищет объект по идентификатору и сообщает об отсутствии записи.
+  */
  static <T> T get(JpaRepository<T,Long> repo,long id) { return repo.findById(id).orElseThrow(Missing::new); }
 
+ /**
+  * При запуске создаёт необходимые начальные данные с учётом демонстрационного режима.
+  */
  @Bean
  ApplicationRunner seed(@Value("${spa.demo}") boolean demo, @Value("${spa.admin.password}") String adminPassword) {
   return args -> {
@@ -246,7 +349,19 @@ class SalonService {
    }
   };
  }
+ /**
+  * Показатели главной страницы.
+  * @param users число учётных записей
+  * @param bookings число строк журнала
+  * @param waitingMinutes среднее количество минут от оформления визита до начала или null
+  */
  record Statistics(long users,long bookings,Long waitingMinutes) {}
 }
+/**
+ * Ошибка в данных формы или нарушение правил салона. Сообщение показывается пользователю.
+ */
 class DomainError extends RuntimeException { DomainError(String message) { super(message); } }
+/**
+ * Запрошенный раздел или объект отсутствует. Обработчик возвращает HTTP 404.
+ */
 class Missing extends RuntimeException {}

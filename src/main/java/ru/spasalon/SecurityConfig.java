@@ -12,16 +12,32 @@ import org.springframework.security.web.authentication.logout.SecurityContextLog
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+/**
+ * Настраивает вход, выход и ограничения доступа к разделам приложения.
+ */
 @Configuration
 class SecurityConfig {
+ /**
+  * Создаёт обработчик BCrypt для проверки и хранения паролей в виде хешей.
+  */
  @Bean PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(); }
 
+ /**
+  * Находит пользователя по логину и передаёт его данные Spring Security.
+  */
  @Bean UserDetailsService accountDetails(AccountRepository accounts) {
   return login -> accounts.findByLogin(SalonService.normalizeLogin(login))
    .map(AccountUser::new)
    .orElseThrow(() -> new UsernameNotFoundException("Пользователь не найден"));
  }
 
+ /**
+  * Разрешает вход и регистрацию без авторизации. Доступ к управлению пользователями требует роли ADMIN. При следующем запросе сверяет статус и версию прав учётной записи с данными сеанса.
+  * @param http настройки веб-безопасности
+  * @param accounts репозиторий учётных записей
+  * @return цепочка фильтров приложения
+  * @throws Exception при ошибке создания цепочки
+  */
  @Bean SecurityFilterChain access(HttpSecurity http, AccountRepository accounts) throws Exception {
   return http.authorizeHttpRequests(auth -> auth
     .requestMatchers("/login","/register","/style.css","/media/spa-ritual.webp","/error").permitAll()
@@ -50,9 +66,18 @@ class SecurityConfig {
    .build();
  }
 
+ /**
+  * Данные сотрудника при входе, включая версию прав на момент создания сеанса.
+  */
  private static final class AccountUser extends User {
+  /**
+   * Версия прав, сохранённая в сеансе.
+   */
   final long accessVersion;
 
+  /**
+   * Преобразует роль и статус в параметры аутентификации Spring Security.
+   */
   AccountUser(Account account) {
    super(account.login,account.hash,account.status==AccessStatus.ACTIVE,true,true,true,
     AuthorityUtils.createAuthorityList("ROLE_"+account.role.name()));
